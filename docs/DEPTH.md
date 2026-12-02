@@ -11,7 +11,7 @@
 | M2 alias_editor | 最长词典匹配保留字符跨度，候选按二元片段覆盖和近似短语排序 | `POST /find-claim` | `src/hallclaim/alias_editor/contracts.py` `src/hallclaim/alias_editor/rewrite.py` `src/hallclaim/alias_editor/service.py` | `tests/test_alias_editor.py` |
 | M3 proof_strength | 按单调折线校准证明强度，将低样本量信号回缩至基准 | `POST /find-claim` | `src/hallclaim/proof_strength/contracts.py` `src/hallclaim/proof_strength/calibration.py` `src/hallclaim/proof_strength/service.py` | `tests/test_proof_strength.py` |
 | M4 counter_visibility | 先验证区域、角色和所有者，再执行规则窗口内拒绝优先的裁决 | `POST /find-claim` | `src/hallclaim/counter_visibility/contracts.py` `src/hallclaim/counter_visibility/audience.py` `src/hallclaim/counter_visibility/service.py` | `tests/test_counter_visibility.py` |
-| M5 claim_choices | 对候选实体去重并保留弱支持，低置信拒答、低分差转人工 | `POST /find-claim` | `src/hallclaim/claim_choices/contracts.py` `src/hallclaim/claim_choices/confidence_band.py` `src/hallclaim/claim_choices/service.py` | `tests/test_claim_choices.py` |
+| M5 claim_choices | 对候选实体去重并保留弱支持，低置信拒答、低分差转人工；在跨类候补与同类前两名真实分差之间裁决预留槽 | `POST /find-claim` | `src/hallclaim/claim_choices/contracts.py` `src/hallclaim/claim_choices/confidence_band.py` `src/hallclaim/claim_choices/service.py` | `tests/test_claim_choices.py` `tests/test_diversity_slots.py` |
 | M6 pickup_receipts | 记录决定与后续结果，按窗口查阅去重后的观测 | `GET /activity` | `src/hallclaim/pickup_receipts/contracts.py`  `src/hallclaim/pickup_receipts/service.py` | `tests/test_pickup_receipts.py` |
 | M7 claim_protocol | 比较登记特征与失主提供的核验标记，并复核交接时限 | `POST /find-claim` | `src/hallclaim/claim_protocol/contracts.py` `src/hallclaim/claim_protocol/claim_protocol_rules.py` | `tests/test_claim_protocol.py` |
 
@@ -27,5 +27,10 @@
 | TRAP-45 | 混合全角与表情的别名仍能回切原文 | `src/hallclaim/alias_editor/service.py` | `tests/test_alias_editor.py::TestRetrieval::test_rewrite_offsets` |
 | TRAP-53 | 加入其他候选不改变已存在候选的信号 | `src/hallclaim/proof_strength/service.py` | `tests/test_proof_strength.py::TestSignal::test_candidate_invariance_in_mixed_batch` |
 | TRAP-54 | 修改字典后下游不复用上一份索引 | `src/hallclaim/alias_editor/service.py` | `tests/test_alias_editor.py::TestRetrieval::test_upstream_dictionary_replacement` |
+| TRAP-61 | 跨类提拔绕过最低分线，让低分候补挤占展示位 | `src/hallclaim/claim_choices/service.py` `src/hallclaim/claim_choices/confidence_band.py` | `tests/test_diversity_slots.py::TestDiverseSlots::test_below_floor_candidates_are_never_promoted` |
+| TRAP-62 | 提拔跨类卡时改写分数或名次，造成排序失真 | `src/hallclaim/claim_choices/confidence_band.py` | `tests/test_diversity_slots.py::TestDiverseSlots::test_promotion_never_reorders_cards_by_score` |
+| TRAP-63 | 同类前两名分差清晰仍强行预留跨类槽，挤掉真失物 | `src/hallclaim/claim_choices/confidence_band.py` | `tests/test_diversity_slots.py::TestDiverseSlots::test_clear_front_runner_keeps_every_slot_without_promotion` |
+| TRAP-64 | 相同输入因字典/并列顺序产生不同排位 | `src/hallclaim/claim_choices/confidence_band.py` | `tests/test_diversity_slots.py::TestDiverseSlots::test_ranking_is_deterministic_across_input_permutations` |
+| TRAP-65 | 冻结或修订后沿用旧代际结论，前排与分差未改判 | `src/hallclaim/flow.py` `src/hallclaim/claim_choices/confidence_band.py` | `tests/test_diversity_slots.py::TestHoldReAdjudication::test_holding_protected_runner_recomputes_gap_and_promotion_audit` |
 
 发布安装同一个版本的索引、信号、限制与排序策略。服务以一次读取获得内容和实时限制，每张回执记录使用的版本与激活代际。
